@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حاسبة فاتورة الكهرباء في سلطنة عمان</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            direction: rtl;
+            background-color: #f4f7fc;
+            padding: 30px;
+        }
+        h1 {
+            color: #2d3e50;
+            text-align: center;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .form-section {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        select, input[type="number"], button {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        button {
+            background-color: #28a745;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #218838;
+        }
+        .result {
+            font-weight: bold;
+            font-size: 18px;
+            color: #2d3e50;
+            text-align: center;
+            margin-top: 20px;
+        }
+        .result span {
+            color: #ff5722;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #555;
+        }
+        .footer a {
+            color: #007bff;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>حاسبة فاتورة الكهرباء في سلطنة عمان</h1>
+    
+    <div class="container">
+        <form id="electricity-form">
+            <!-- قراءة العداد السابقة والحالية -->
+            <div class="form-section">
+                <label for="previous-meter">قراءة العداد السابقة:</label>
+                <input type="number" id="previous-meter" required placeholder="مثال: 5000">
+            </div>
+
+            <div class="form-section">
+                <label for="current-meter">قراءة العداد الحالية:</label>
+                <input type="number" id="current-meter" required placeholder="مثال: 6000">
+            </div>
+
+            <!-- نوع الحساب -->
+            <div class="form-section">
+                <label for="account-type">نوع الحساب:</label>
+                <select id="account-type">
+                    <option value="basic">أساسي</option>
+                    <option value="additional">إضافي</option>
+                </select>
+            </div>
+
+            <!-- دعم المواطنين -->
+            <div class="form-section">
+                <label for="support">هل أنت مستفيد من دعم المواطنين؟</label>
+                <select id="support">
+                    <option value="yes">نعم</option>
+                    <option value="no">لا</option>
+                </select>
+            </div>
+
+            <!-- الرسوم الثابتة -->
+            <div class="form-section">
+                <label for="fixed-fees">الرسوم الثابتة (بالريال العماني):</label>
+                <input type="number" id="fixed-fees" value="2.0" placeholder="مثال: 2.0">
+            </div>
+
+            <!-- زر الحساب -->
+            <button type="button" onclick="calculateBill()">احسب الفاتورة</button>
+        </form>
+
+        <!-- عرض النتيجة -->
+        <h3 class="result" id="result"></h3>
+    </div>
+
+    <!-- معلومات التواصل في أسفل الصفحة -->
+    <div class="footer">
+        <p>الموقع من تطوير <strong>راشد المعمري</strong> لتواصل: <a href="tel:+96897744772">97744772</a></p>
+    </div>
+
+    <script>
+        function calculateBill() {
+            // قراءة البيانات المدخلة
+            const previousMeter = parseFloat(document.getElementById('previous-meter').value);
+            const currentMeter = parseFloat(document.getElementById('current-meter').value);
+            const kwh = currentMeter - previousMeter;  // فرق الاستهلاك بين العدادين
+
+            const accountType = document.getElementById('account-type').value;
+            const support = document.getElementById('support').value === "yes";  // تحقق من الدعم الوطني
+            const fixedFees = parseFloat(document.getElementById('fixed-fees').value);
+
+            // تحديد الشرائح السعرية بناءً على نوع الحساب
+            let rates;
+            if (accountType === "basic") {
+                rates = [
+                    { limit: 4000, rate: 0.014 },
+                    { limit: 6000, rate: 0.018 },
+                    { limit: Infinity, rate: 0.032 }
+                ];
+            } else {
+                rates = [
+                    { limit: 4000, rate: 0.022 },
+                    { limit: 6000, rate: 0.026 },
+                    { limit: Infinity, rate: 0.032 }
+                ];
+            }
+
+            // حساب الفاتورة بناءً على الشرائح
+            let remainingKwh = kwh;
+            let bill = 0;
+
+            for (let i = 0; i < rates.length; i++) {
+                const tier = rates[i];
+                const kwhInTier = Math.min(remainingKwh, tier.limit);
+                bill += kwhInTier * tier.rate;
+                remainingKwh -= kwhInTier;
+                if (remainingKwh <= 0) break;
+            }
+
+            // تطبيق خصم دعم المواطنين إذا كان هناك
+            if (support) {
+                bill *= 0.9; // خصم 10% للدعم
+            }
+
+            // إضافة الرسوم الثابتة إلى الفاتورة
+            bill += fixedFees;
+
+            // عرض النتيجة
+            document.getElementById('result').innerHTML = `⚡ تكلفة الفاتورة = <span>${bill.toFixed(3)} ريال عماني</span>`;
+        }
+    </script>
+
+</body>
+</html>
